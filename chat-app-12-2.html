@@ -1,0 +1,3231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0F1419">
+<title>Wire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    /* Ink & paper correspondence palette */
+    --tg-blue: #D97757;            /* amber accent — actions, focus, unread */
+    --tg-blue-dark: #C2654A;
+    --tg-bg: #161B22;
+    --tg-sidebar: #11151B;
+    --tg-chat-bg: #0F1419;
+    --tg-header: #11151B;
+    --tg-border: #232B35;
+    --tg-text: #EDE8DD;
+    --tg-text-secondary: #7C8794;
+    --tg-bubble-out: #F5F1E8;      /* paper-white — my messages */
+    --tg-bubble-in: #1C242E;       /* slate — their messages */
+    --tg-bubble-out-text: #1A1611;
+    --tg-bubble-in-text: #EDE8DD;
+    --tg-input-bg: #1C242E;
+    --tg-hover: #1A2129;
+    --tg-active: #20292F;
+    --tg-system: #5C6672;
+    --tg-online: #7FA88C;          /* sage — online / read state */
+    --tg-avatar-bg: #D97757;
+    --font-display: 'Source Serif 4', Georgia, serif;
+    --font-mono: 'IBM Plex Mono', 'SF Mono', monospace;
+    --radius: 4px;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3);
+    --shadow-md: 0 12px 32px rgba(0,0,0,0.45);
+  }
+
+  html, body {
+    height: 100%; height: 100dvh;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--tg-chat-bg);
+    color: var(--tg-text);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #app {
+    height: 100vh; height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ─── SCREENS ──────────────────────────────────── */
+  .screen { display: none; width: 100%; height: 100%; }
+  .screen.active { display: flex; animation: screenIn 0.32s cubic-bezier(.2,.8,.2,1); }
+  @keyframes screenIn { from { opacity: 0; transform: translateY(10px) scale(0.99); } to { opacity: 1; transform: none; } }
+
+  @keyframes floatGlow {
+    0%, 100% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(8px,-10px) scale(1.05); }
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: -20% -20% auto auto;
+    width: 50vw; height: 50vw; max-width: 600px; max-height: 600px;
+    background: radial-gradient(circle, rgba(217,119,87,0.10), transparent 70%);
+    pointer-events: none; z-index: 0;
+    animation: floatGlow 14s ease-in-out infinite;
+  }
+
+  /* ─── AUTH SCREEN ──────────────────────────────── */
+  #auth {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--tg-chat-bg);
+    padding: 24px;
+  }
+
+  .auth-card {
+    background: var(--tg-bg);
+    border: 1px solid var(--tg-border);
+    border-radius: var(--radius);
+    padding: 44px 36px 32px;
+    width: min(400px, 100%);
+    box-shadow: var(--shadow-md);
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    animation: cardRise 0.45s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes cardRise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+  .app-credit {
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    color: var(--tg-system);
+    padding: 14px 12px;
+    flex-shrink: 0;
+  }
+
+  .auth-logo {
+    width: 44px; height: 44px;
+    border: 1.5px solid var(--tg-blue);
+    border-radius: var(--radius);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 24px;
+    animation: logoGlow 2.6s ease-in-out infinite;
+  }
+  @keyframes logoGlow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(217,119,87,0.0); }
+    50% { box-shadow: 0 0 0 6px rgba(217,119,87,0.12); }
+  }
+
+  .auth-logo svg { width: 22px; height: 22px; fill: var(--tg-blue); }
+
+  .auth-card h1 {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 600;
+    text-align: center;
+    color: var(--tg-text);
+    margin-bottom: 8px;
+    letter-spacing: 0.01em;
+  }
+
+  .auth-card p {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--tg-text-secondary);
+    text-align: center;
+    margin-bottom: 32px;
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .auth-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--tg-border);
+    margin-bottom: 28px;
+  }
+
+  .auth-tab {
+    flex: 1;
+    padding: 10px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-weight: 500;
+    color: var(--tg-text-secondary);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.15s, border-color 0.15s;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+  }
+
+  .auth-tab.active {
+    color: var(--tg-blue);
+    border-bottom-color: var(--tg-blue);
+  }
+
+  .auth-form { display: flex; flex-direction: column; gap: 14px; }
+
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+
+  .field-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--tg-text-secondary);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .field-input {
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid var(--tg-border);
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--tg-text);
+    background: var(--tg-input-bg);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .field-input:focus {
+    border-color: var(--tg-blue);
+    box-shadow: 0 0 0 3px rgba(217,119,87,0.18);
+  }
+
+  .field-input::placeholder { color: #4A5260; }
+
+  .auth-btn {
+    height: 48px;
+    background: var(--tg-blue);
+    color: #1A1611;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    margin-top: 4px;
+  }
+
+  .auth-btn:hover { background: var(--tg-blue-dark); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(217,119,87,0.25); }
+  .auth-btn:active { transform: scale(0.97); }
+  .auth-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .auth-error {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #E08585;
+    text-align: center;
+    min-height: 18px;
+    margin-top: 2px;
+  }
+
+  /* ─── LOBBY SCREEN ─────────────────────────────── */
+  #lobby {
+    width: 100%;
+    height: 100%;
+  }
+
+  .lobby-btn {
+    width: 100%;
+    height: 48px;
+    background: var(--tg-blue);
+    color: #1A1611;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .lobby-btn:hover { background: var(--tg-blue-dark); transform: translateY(-1px); }
+  .lobby-btn:active { transform: scale(0.96); }
+  .lobby-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .lobby-btn-outline {
+    background: transparent;
+    border: 1px solid var(--tg-blue);
+    color: var(--tg-blue);
+  }
+  .lobby-btn-outline:hover { background: rgba(217,119,87,0.1); }
+
+  .lobby-signout {
+    background: none;
+    border: none;
+    color: var(--tg-text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 4px 0;
+  }
+
+  .lobby-signout:hover { color: #E08585; }
+
+  .lobby-err {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #E08585;
+    min-height: 16px;
+  }
+
+  /* ─── CONTACTS SCREEN ──────────────────────────── */
+  #lobby { align-items: stretch; justify-content: flex-start; }
+
+  .contacts-wrap {
+    width: 100%;
+    height: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    background: var(--tg-sidebar);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .contacts-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px;
+    border-bottom: 1px solid var(--tg-border);
+    flex-shrink: 0;
+  }
+
+  .contacts-me {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .contacts-avatar {
+    width: 38px; height: 38px;
+    border-radius: var(--radius);
+    background: transparent;
+    border: 1px solid var(--tg-blue);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tg-blue);
+    flex-shrink: 0;
+  }
+
+  .contacts-me-name {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--tg-text);
+  }
+
+  .contacts-search {
+    display: flex;
+    gap: 8px;
+    padding: 16px 18px 0;
+    flex-shrink: 0;
+  }
+
+  .contacts-search .field-input { height: 44px; flex: 1; }
+
+  .contacts-search .lobby-btn {
+    width: auto;
+    padding: 0 18px;
+    height: 44px;
+  }
+
+  .contacts-list-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--tg-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 22px 18px 10px;
+    flex-shrink: 0;
+  }
+
+  .contacts-list {
+    flex: 1;
+    overflow-y: auto;
+    padding-bottom: 12px;
+  }
+
+  .contacts-empty {
+    font-family: var(--font-mono);
+    color: var(--tg-text-secondary);
+    font-size: 13px;
+    text-align: center;
+    padding: 24px 24px;
+    line-height: 1.6;
+  }
+
+  .contact-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--tg-border);
+    transition: background 0.12s, transform 0.12s;
+    animation: rowIn 0.32s cubic-bezier(.2,.8,.2,1) backwards;
+  }
+  @keyframes rowIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+
+  .contact-row:hover { background: var(--tg-hover); transform: translateX(2px); }
+  .contact-row:active { background: var(--tg-active); transform: scale(0.99); }
+
+  .contacts-avatar.group-avatar, .chat-peer-avatar.group-avatar {
+    background: linear-gradient(135deg, var(--tg-blue), #8C6FB0);
+    color: #1A1611;
+    border: none;
+  }
+
+  .group-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--tg-online);
+    letter-spacing: 0.03em;
+  }
+
+  .contact-row .contacts-avatar { font-size: 14px; }
+
+  .contact-info { flex: 1; min-width: 0; }
+
+  .contact-name {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--tg-text);
+  }
+
+  .contact-preview {
+    font-size: 13px;
+    color: var(--tg-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+
+  .contact-time {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    color: var(--tg-text-secondary);
+    flex-shrink: 0;
+  }
+
+  /* ─── GROUP MODAL ──────────────────────────────── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(8,10,13,0.6);
+    backdrop-filter: blur(2px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 100;
+    animation: overlayIn 0.2s ease-out;
+  }
+  .modal-overlay.open { display: flex; }
+  @keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+
+  @media (min-width: 640px) {
+    .modal-overlay { align-items: center; }
+  }
+
+  .modal-card {
+    background: var(--tg-bg);
+    border: 1px solid var(--tg-border);
+    border-radius: var(--radius) var(--radius) 0 0;
+    width: 100%;
+    max-width: 420px;
+    max-height: 86vh;
+    overflow-y: auto;
+    padding: 24px 22px 22px;
+    box-shadow: var(--shadow-md);
+    animation: modalUp 0.28s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes modalUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+
+  @media (min-width: 640px) {
+    .modal-card { border-radius: var(--radius); animation: modalScaleUp 0.22s cubic-bezier(.2,.8,.2,1); }
+  }
+  @keyframes modalScaleUp { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: none; } }
+
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .modal-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--tg-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 20px;
+  }
+
+  .chip-input-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .chip-input-row .field-input { flex: 1; height: 42px; }
+  .chip-add-btn {
+    width: 42px; height: 42px;
+    border-radius: var(--radius);
+    border: 1px solid var(--tg-blue);
+    background: transparent;
+    color: var(--tg-blue);
+    font-size: 20px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.12s, transform 0.1s;
+  }
+  .chip-add-btn:hover { background: rgba(217,119,87,0.1); }
+  .chip-add-btn:active { transform: scale(0.92); }
+
+  .chip-list { display: flex; flex-wrap: wrap; gap: 8px; min-height: 8px; margin-bottom: 18px; }
+  .chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--tg-input-bg);
+    border: 1px solid var(--tg-border);
+    border-radius: 16px;
+    padding: 6px 8px 6px 12px;
+    font-size: 13px;
+    animation: chipPop 0.2s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes chipPop { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: scale(1); } }
+  .chip button {
+    background: none; border: none; color: var(--tg-text-secondary);
+    cursor: pointer; font-size: 15px; line-height: 1; padding: 2px;
+  }
+  .chip button:hover { color: #E08585; }
+
+  .modal-actions { display: flex; gap: 10px; margin-top: 4px; }
+  .modal-actions .lobby-btn { flex: 1; }
+  .modal-cancel-btn {
+    flex: 1;
+    height: 48px;
+    background: transparent;
+    border: 1px solid var(--tg-border);
+    color: var(--tg-text-secondary);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .modal-cancel-btn:hover { background: var(--tg-hover); }
+
+  /* ─── CHAT SCREEN ──────────────────────────────── */
+  #chat {
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+    background: var(--tg-bg);
+  }
+
+  /* Header */
+  .chat-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    background: var(--tg-header);
+    border-bottom: 1px solid var(--tg-border);
+    flex-shrink: 0;
+    box-shadow: var(--shadow);
+    z-index: 10;
+  }
+
+  .chat-back {
+    background: none;
+    border: none;
+    color: var(--tg-blue);
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    border-radius: 6px;
+  }
+
+  .chat-back:hover { background: var(--tg-hover); }
+
+  .chat-peer-avatar {
+    width: 38px; height: 38px;
+    border-radius: var(--radius);
+    background: transparent;
+    border: 1px solid var(--tg-blue);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--tg-blue);
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .chat-peer-avatar .online-dot {
+    position: absolute;
+    bottom: -2px; right: -2px;
+    width: 11px; height: 11px;
+    background: var(--tg-online);
+    border-radius: 50%;
+    border: 2px solid var(--tg-header);
+    animation: onlinePulse 2s ease-in-out infinite;
+  }
+  @keyframes onlinePulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(127,168,140,0.5); }
+    50% { box-shadow: 0 0 0 4px rgba(127,168,140,0); }
+  }
+
+  .chat-peer-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .chat-peer-name {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--tg-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .chat-peer-status {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    color: var(--tg-online);
+    margin-top: 2px;
+  }
+
+  .chat-peer-status.offline { color: var(--tg-text-secondary); }
+
+  /* Typing indicator dots in the header */
+  .typing-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    vertical-align: middle;
+  }
+
+  .typing-dots span {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--tg-blue);
+    display: inline-block;
+    animation: typingBounce 1.2s infinite ease-in-out;
+  }
+
+  .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+  @keyframes typingBounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+    30% { transform: translateY(-4px); opacity: 1; }
+  }
+
+  /* Typing indicator bubble in chat body (peer is typing) */
+  .typing-bubble-row { display: flex; padding: 2px 16px; }
+  .typing-bubble {
+    background: var(--tg-bubble-in);
+    border-left: 2px solid var(--tg-blue);
+    border-radius: 2px;
+    padding: 10px 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .typing-bubble span {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--tg-text-secondary);
+    display: inline-block;
+    animation: typingBounce 1.2s infinite ease-in-out;
+  }
+
+  .typing-bubble span:nth-child(2) { animation-delay: 0.15s; }
+  .typing-bubble span:nth-child(3) { animation-delay: 0.3s; }
+
+  /* Read/unread ticks */
+  .tick.sent { color: rgba(26,22,17,0.4); }
+  .tick.read { color: var(--tg-online); }
+
+  /* Unread badge on contacts list */
+  .contact-unread-badge {
+    background: var(--tg-blue);
+    color: #1A1611;
+    font-family: var(--font-mono);
+    font-size: 8px;
+    width: 8px;
+    height: 8px;
+    min-width: 8px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  .contact-name.unread, .contact-preview.unread {
+    font-weight: 700;
+    color: var(--tg-text);
+  }
+
+  .chat-end-btn {
+    background: none;
+    border: none;
+    color: var(--tg-text-secondary);
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: 8px;
+    white-space: nowrap;
+    transition: background 0.12s, color 0.12s;
+  }
+
+  .chat-end-btn:hover { background: rgba(224,133,133,0.12); color: #E08585; }
+
+  /* Body */
+  .chat-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 16px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: var(--tg-chat-bg);
+    scroll-behavior: smooth;
+  }
+
+  .chat-body::-webkit-scrollbar { width: 6px; }
+  .chat-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+
+  /* System messages */
+  .sys-msg {
+    align-self: center;
+    background: var(--tg-bg);
+    border: 1px solid var(--tg-border);
+    color: var(--tg-text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 5px 14px;
+    border-radius: 2px;
+    margin: 8px 0;
+    max-width: 72%;
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  /* Day divider */
+  .day-divider {
+    align-self: center;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--tg-system);
+    padding: 4px 0;
+    margin: 14px 0 6px;
+  }
+
+  /* Bubbles */
+  .msg-row {
+    display: flex;
+    margin-bottom: 2px;
+    animation: bubbleIn 0.28s cubic-bezier(.2,.8,.2,1);
+  }
+
+  @keyframes bubbleIn { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+  .msg-row.me { justify-content: flex-end; }
+  .msg-row.them { justify-content: flex-start; }
+
+  .msg-row.me + .msg-row.them,
+  .msg-row.them + .msg-row.me { margin-top: 8px; }
+
+  .bubble-col { display: flex; flex-direction: column; max-width: 72%; }
+  .msg-row.me .bubble-col { align-items: flex-end; }
+  .msg-row.them .bubble-col { align-items: flex-start; }
+
+  .sender-name {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--tg-blue);
+    margin: 0 2px 3px;
+    letter-spacing: 0.02em;
+  }
+
+  .bubble {
+    max-width: 100%;
+    padding: 9px 13px 8px;
+    border-radius: 2px;
+    line-height: 1.5;
+    font-size: 15px;
+    word-wrap: break-word;
+    position: relative;
+    transition: outline-color 0.2s;
+  }
+
+  .msg-row.me .bubble {
+    background: var(--tg-bubble-out);
+    color: var(--tg-bubble-out-text);
+    border-radius: 2px;
+  }
+
+  .msg-row.them .bubble {
+    background: var(--tg-bubble-in);
+    color: var(--tg-bubble-in-text);
+    border-left: 2px solid var(--tg-blue);
+    border-radius: 2px;
+  }
+
+  .bubble-meta {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    justify-content: flex-end;
+  }
+
+  .msg-row.me .bubble-meta { color: rgba(26,22,17,0.55); }
+  .msg-row.them .bubble-meta { color: var(--tg-text-secondary); }
+
+  /* Reactions */
+  .reaction-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 5px;
+  }
+  .reaction-pill {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    background: var(--tg-input-bg);
+    border: 1px solid var(--tg-border);
+    border-radius: 10px;
+    padding: 1px 7px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.12s;
+    animation: chipPop 0.18s cubic-bezier(.34,1.56,.64,1);
+  }
+  .reaction-pill:hover { transform: scale(1.08); }
+  .reaction-pill.mine { border-color: var(--tg-blue); background: rgba(217,119,87,0.12); }
+  .reaction-pill .count { font-family: var(--font-mono); font-size: 10px; color: var(--tg-text-secondary); }
+
+  .quick-react-bar {
+    position: absolute;
+    bottom: 100%;
+    margin-bottom: 6px;
+    background: var(--tg-bg);
+    border: 1px solid var(--tg-border);
+    border-radius: 20px;
+    padding: 4px 6px;
+    display: none;
+    gap: 2px;
+    box-shadow: var(--shadow-md);
+    z-index: 20;
+    animation: chipPop 0.16s cubic-bezier(.34,1.56,.64,1);
+  }
+  .msg-row.them .quick-react-bar { left: 0; }
+  .msg-row.me .quick-react-bar { right: 0; }
+  .quick-react-bar.open { display: flex; }
+  .quick-react-bar button {
+    background: none; border: none; font-size: 18px; cursor: pointer;
+    padding: 3px 5px; border-radius: 50%; transition: transform 0.12s, background 0.12s;
+  }
+  .quick-react-bar button:hover { transform: scale(1.3); background: var(--tg-hover); }
+
+  /* Read ticks */
+  .tick { font-size: 12px; line-height: 1; }
+
+  /* Input bar */
+  .chat-input-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--tg-bg);
+    border-top: 1px solid var(--tg-border);
+    flex-shrink: 0;
+  }
+
+  .msg-textarea-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    background: var(--tg-input-bg);
+    border: 1px solid var(--tg-border);
+    border-radius: var(--radius);
+    padding: 0 14px;
+    min-height: 44px;
+  }
+
+  .msg-textarea {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--tg-text);
+    resize: none;
+    max-height: 120px;
+    padding: 12px 0;
+    line-height: 1.4;
+  }
+
+  .msg-textarea::placeholder { color: var(--tg-text-secondary); }
+
+  .send-btn {
+    width: 44px; height: 44px;
+    border-radius: var(--radius);
+    background: var(--tg-blue);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.12s, transform 0.1s;
+  }
+
+  .send-btn:hover { background: var(--tg-blue-dark); transform: translateY(-1px); }
+  .send-btn:active { transform: scale(0.88) rotate(-8deg); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .send-btn svg { fill: #1A1611; width: 19px; height: 19px; }
+  .send-btn.sent-pulse { animation: sentPulse 0.4s ease-out; }
+  @keyframes sentPulse {
+    0% { transform: scale(1); }
+    40% { transform: scale(0.8) rotate(-15deg); }
+    70% { transform: scale(1.15) rotate(5deg); }
+    100% { transform: scale(1); }
+  }
+
+  .attach-btn {
+    width: 44px; height: 44px;
+    border-radius: var(--radius);
+    background: none;
+    border: 1px solid var(--tg-border);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.12s, border-color 0.12s;
+  }
+
+  .attach-btn:hover { background: var(--tg-hover); border-color: var(--tg-blue); }
+  .attach-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .attach-btn svg { stroke: var(--tg-blue); width: 19px; height: 19px; }
+
+  /* ─── COMPOSE BANNER (reply / edit context above input) ──── */
+  .compose-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    background: var(--tg-bg);
+    border-top: 1px solid var(--tg-border);
+    flex-shrink: 0;
+  }
+
+  .compose-banner-bar {
+    width: 2px;
+    align-self: stretch;
+    background: var(--tg-blue);
+    border-radius: 1px;
+    flex-shrink: 0;
+  }
+
+  .compose-banner-body { flex: 1; min-width: 0; }
+
+  .compose-banner-label {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--tg-blue);
+  }
+
+  .compose-banner-text {
+    font-size: 13px;
+    color: var(--tg-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+
+  .compose-banner-close {
+    background: none;
+    border: none;
+    color: var(--tg-text-secondary);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 4px 6px;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+
+  .compose-banner-close:hover { background: var(--tg-hover); color: var(--tg-text); }
+
+  /* ─── MESSAGE QUOTE (reply preview inside a bubble) ───────── */
+  .msg-quote {
+    border-left: 2px solid var(--tg-blue);
+    padding: 4px 8px;
+    margin-bottom: 6px;
+    border-radius: 2px;
+    cursor: pointer;
+    background: rgba(0,0,0,0.06);
+  }
+
+  .msg-row.me .msg-quote { background: rgba(0,0,0,0.06); }
+  .msg-row.them .msg-quote { background: rgba(255,255,255,0.04); }
+
+  .msg-quote-who {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--tg-blue);
+    letter-spacing: 0.02em;
+  }
+
+  .msg-quote-text {
+    font-size: 12.5px;
+    opacity: 0.75;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+  }
+
+  /* ─── MESSAGE MEDIA (images / files) ──────────────────────── */
+  .msg-media { margin-bottom: 6px; }
+
+  .msg-image {
+    display: block;
+    max-width: 100%;
+    max-height: 280px;
+    border-radius: 2px;
+    cursor: pointer;
+    object-fit: cover;
+  }
+
+  .file-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 2px;
+    background: rgba(0,0,0,0.08);
+    text-decoration: none;
+    color: inherit;
+    max-width: 220px;
+  }
+
+  .msg-row.them .file-card { background: rgba(255,255,255,0.05); }
+
+  .file-icon {
+    width: 30px; height: 30px;
+    border-radius: var(--radius);
+    background: var(--tg-blue);
+    color: #1A1611;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 14px;
+  }
+
+  .file-meta { min-width: 0; display: flex; flex-direction: column; }
+  .file-name {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .file-size {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    opacity: 0.65;
+    margin-top: 1px;
+  }
+
+  .upload-progress {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--tg-blue);
+    padding: 2px 16px 6px;
+    flex-shrink: 0;
+  }
+
+  /* ─── E2E ENCRYPTION BANNER ────────────────────────────────── */
+  .enc-banner {
+    font-size: 11.5px;
+    text-align: center;
+    color: #6b7a6b;
+    background: #eef5ee;
+    padding: 5px 10px;
+    flex-shrink: 0;
+  }
+  .enc-banner.unencrypted { background: #fdf0e6; color: #9a5b1f; }
+
+  /* ─── MESSAGE ACTIONS (reply / edit / delete) ─────────────── */
+  .msg-text.deleted-text { font-style: italic; opacity: 0.6; }
+  .bubble.deleted .msg-actions .edit-msg-btn,
+  .bubble.deleted .msg-actions .delete-msg-btn { display: none; }
+
+  .edited-tag {
+    font-style: italic;
+    opacity: 0.7;
+  }
+
+  .kebab-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0 2px;
+    font-size: 13px;
+    line-height: 1;
+    opacity: 0.55;
+    color: inherit;
+  }
+
+  .kebab-btn:hover { opacity: 1; }
+
+  .msg-menu {
+    position: fixed;
+    z-index: 100;
+    background: var(--tg-bg);
+    border: 1px solid var(--tg-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    display: none;
+    flex-direction: column;
+    min-width: 140px;
+    overflow: hidden;
+  }
+
+  .msg-menu.open { display: flex; }
+
+  .msg-menu-item {
+    background: none;
+    border: none;
+    text-align: left;
+    padding: 10px 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--tg-text);
+    cursor: pointer;
+  }
+
+  .msg-menu-item:hover { background: var(--tg-hover); }
+  .msg-menu-item.danger { color: #E08585; }
+
+  /* ─── NOTIFICATION PERMISSION POPUP ─────────────── */
+  .notif-popup {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    margin: 0 auto;
+    max-width: 420px;
+    background: var(--tg-bg);
+    border: 1px solid var(--tg-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 500;
+    animation: notifSlideIn 0.25s ease-out;
+  }
+
+  @keyframes notifSlideIn {
+    from { transform: translateY(16px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .notif-popup-icon {
+    flex-shrink: 0;
+    width: 36px; height: 36px;
+    border-radius: var(--radius);
+    border: 1px solid var(--tg-border);
+    background: var(--tg-hover);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--tg-blue);
+  }
+  .notif-popup-icon svg { width: 18px; height: 18px; }
+
+  .notif-popup-text { flex: 1; min-width: 0; }
+
+  .notif-popup-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tg-text);
+    margin-bottom: 2px;
+  }
+
+  .notif-popup-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--tg-text-secondary);
+    line-height: 1.4;
+  }
+
+  .notif-popup-btn {
+    flex-shrink: 0;
+    height: 34px;
+    padding: 0 16px;
+    background: var(--tg-blue);
+    color: #1A1611;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .notif-popup-btn:hover { background: var(--tg-blue-dark); }
+
+  @media (max-width: 520px) {
+    .notif-popup { left: 10px; right: 10px; bottom: 10px; padding: 12px; }
+  }
+
+  /* ─── LOADING ────────────────────────────────────── */
+  #loading {
+    align-items: center;
+    justify-content: center;
+    background: var(--tg-chat-bg);
+  }
+
+  .loading-logo {
+    width: 44px; height: 44px;
+    border: 1.5px solid var(--tg-blue);
+    border-radius: var(--radius);
+    display: flex; align-items: center; justify-content: center;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+
+  .loading-logo svg { width: 22px; height: 22px; fill: var(--tg-blue); }
+
+  @keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+  /* ─── MOBILE ──────────────────────────────────── */
+  @media (max-width: 520px) {
+    .auth-card { padding: 32px 24px; }
+    .bubble { max-width: 84%; font-size: 14px; }
+    .chat-header { padding: 8px 12px; }
+    .chat-body { padding: 12px 10px 6px; }
+    .msg-image { max-height: 220px; }
+    .file-card { max-width: 180px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- LOADING -->
+  <div class="screen active" id="loading">
+    <div class="loading-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M5 7h6M13 7h6M12 7v10M5 17h6M13 17h6" stroke="var(--tg-blue)" fill="var(--tg-blue)" stroke-width="1.6"/></svg>
+    </div>
+  </div>
+
+  <!-- AUTH -->
+  <div class="screen" id="auth">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke-linecap="square"><path d="M5 7h6M13 7h6M12 7v10M5 17h6M13 17h6" stroke="var(--tg-blue)" stroke-width="1.6"/></svg>
+      </div>
+      <h1>Wire</h1>
+      <p>A private line. Two people, one thread.</p>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabSignin" onclick="switchTab('signin')">Sign in</button>
+        <button class="auth-tab" id="tabSignup" onclick="switchTab('signup')">Create account</button>
+      </div>
+
+      <div class="auth-form" id="signinForm">
+        <div class="field-group">
+          <label class="field-label">Username</label>
+          <input class="field-input" type="text" id="siUsername" placeholder="your_username" autocomplete="username">
+        </div>
+        <div class="field-group">
+          <label class="field-label">Password</label>
+          <input class="field-input" type="password" id="siPassword" placeholder="Password" autocomplete="current-password">
+        </div>
+        <div class="auth-error" id="siError"></div>
+        <button class="auth-btn" id="siBtn" onclick="doSignIn()">Sign in</button>
+      </div>
+
+      <div class="auth-form" id="signupForm" style="display:none">
+        <div class="field-group">
+          <label class="field-label">Username</label>
+          <input class="field-input" type="text" id="suUsername" placeholder="Pick a username" autocomplete="username">
+        </div>
+        <div class="field-group">
+          <label class="field-label">Password</label>
+          <input class="field-input" type="password" id="suPassword" placeholder="At least 6 characters" autocomplete="new-password">
+        </div>
+        <div class="auth-error" id="suError"></div>
+        <button class="auth-btn" id="suBtn" onclick="doSignUp()">Create account</button>
+      </div>
+    </div>
+    <div class="app-credit">Made by Anshuman Deepak — CCS Group</div>
+  </div>
+
+  <!-- CONTACTS -->
+  <div class="screen" id="lobby">
+    <div class="contacts-wrap">
+      <div class="contacts-header">
+        <div class="contacts-me">
+          <div class="contacts-avatar" id="lobbyAvatar">?</div>
+          <div class="contacts-me-name" id="lobbyDisplayName">—</div>
+        </div>
+        <button class="lobby-signout" onclick="doSignOut()">Sign out</button>
+      </div>
+
+      <div class="contacts-search">
+        <input class="field-input" type="text" id="findInput" placeholder="Enter a username" autocomplete="off" onkeydown="if(event.key==='Enter') findContact()">
+        <button class="lobby-btn" id="findBtn" onclick="findContact()">Open</button>
+      </div>
+      <div class="lobby-err" id="lobbyErr"></div>
+
+      <div class="contacts-search" style="padding-top:10px;">
+        <button class="lobby-btn lobby-btn-outline" style="width:100%;" onclick="openGroupModal()">+ New group</button>
+      </div>
+
+      <div class="contacts-list-title">Threads</div>
+      <div class="contacts-list" id="contactsList">
+        <div class="contacts-empty" id="contactsEmpty">No threads open. Enter a username above to start one.</div>
+      </div>
+      <div class="app-credit">Made by Anshuman Deepak — CCS Group</div>
+    </div>
+  </div>
+
+  <!-- NEW GROUP MODAL -->
+  <div class="modal-overlay" id="groupModalOverlay" onclick="if(event.target===this) closeGroupModal()">
+    <div class="modal-card">
+      <div class="modal-title">New group</div>
+      <div class="modal-sub">Add a name and at least one member</div>
+      <div class="field-group" style="margin-bottom:16px;">
+        <label class="field-label">Group name</label>
+        <input class="field-input" type="text" id="groupNameInput" placeholder="e.g. Weekend Trip" maxlength="60">
+      </div>
+      <div class="field-group" style="margin-bottom:8px;">
+        <label class="field-label">Members</label>
+      </div>
+      <div class="chip-input-row">
+        <input class="field-input" type="text" id="groupMemberInput" placeholder="Enter a username" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault(); addGroupMember();}">
+        <button class="chip-add-btn" onclick="addGroupMember()" title="Add member">+</button>
+      </div>
+      <div class="chip-list" id="groupChipList"></div>
+      <div class="lobby-err" id="groupModalErr" style="margin-bottom:10px;"></div>
+      <div class="modal-actions">
+        <button class="modal-cancel-btn" onclick="closeGroupModal()">Cancel</button>
+        <button class="lobby-btn" id="createGroupBtn" onclick="createGroup()">Create</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- CHAT -->
+  <div class="screen" id="chat">
+    <div class="chat-header">
+      <button class="chat-back" onclick="backToContacts()" title="Back to chats">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D97757" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 12H5M12 5l-7 7 7 7"/>
+        </svg>
+      </button>
+      <div class="chat-peer-avatar" id="peerAvatar">
+        —
+        <span class="online-dot" id="onlineDot"></span>
+      </div>
+      <div class="chat-peer-info">
+        <div class="chat-peer-name" id="peerName">—</div>
+        <div class="chat-peer-status" id="peerStatus"></div>
+      </div>
+    </div>
+
+    <div class="enc-banner" id="encBanner">🔒 Messages and files in this chat are end-to-end encrypted</div>
+
+    <div class="chat-body" id="chatBody"></div>
+
+    <div class="upload-progress" id="uploadProgress" style="display:none;"></div>
+
+    <div class="compose-banner" id="composeBanner" style="display:none;">
+      <div class="compose-banner-bar"></div>
+      <div class="compose-banner-body">
+        <div class="compose-banner-label" id="composeBannerLabel">Reply</div>
+        <div class="compose-banner-text" id="composeBannerText"></div>
+      </div>
+      <button class="compose-banner-close" onclick="cancelCompose()" title="Cancel">&times;</button>
+    </div>
+
+    <div class="chat-input-bar">
+      <input type="file" id="fileInput" accept="image/*,.pdf,.doc,.docx,.txt,.zip" style="display:none" onchange="handleFileChosen(event)">
+      <button class="attach-btn" id="attachBtn" onclick="document.getElementById('fileInput').click()" title="Attach a file" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+      </button>
+      <div class="msg-textarea-wrap">
+        <textarea class="msg-textarea" id="msgInput" placeholder="Message" rows="1" maxlength="4000" disabled></textarea>
+      </div>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>
+        <svg viewBox="0 0 24 24"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Shared popover for per-message Reply / Edit / Delete actions -->
+  <div class="msg-menu" id="msgMenu"></div>
+
+  <!-- Persistent nudge to enable notifications — stays visible until the user allows them -->
+  <div class="notif-popup" id="notifPopup" style="display:none;">
+    <div class="notif-popup-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+    </div>
+    <div class="notif-popup-text">
+      <div class="notif-popup-title">Turn on notifications</div>
+      <div class="notif-popup-sub" id="notifPopupSub">Get notified the moment a new message arrives.</div>
+    </div>
+    <button class="notif-popup-btn" id="notifAllowBtn" onclick="requestNotifPermission()">Allow</button>
+  </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+  setPersistence,
+  browserLocalPersistence,
+  updateProfile
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, collection, addDoc, doc, setDoc, getDoc, deleteDoc,
+  query, where, orderBy, limit, onSnapshot, serverTimestamp,
+  runTransaction, updateDoc, getDocs
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  getStorage, ref as storageRef, uploadBytesResumable, getDownloadURL
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+// ── Firebase config (same project) ─────────────────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyDRs1P-9T8Jr2WUPbRNtr2_8ArhfxEvPsc",
+  authDomain: "chattttttttttt-e8105.firebaseapp.com",
+  projectId: "chattttttttttt-e8105",
+  storageBucket: "chattttttttttt-e8105.firebasestorage.app",
+  messagingSenderId: "197859847664",
+  appId: "1:197859847664:web:151e54cbfcfc39ae3c4135"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+// Username login wraps Firebase Auth's email/password under the hood.
+// The user never sees or types an email — only a username.
+const USERNAME_DOMAIN = "chatapp.local";
+function usernameToEmail(username) {
+  return username.trim().toLowerCase() + "@" + USERNAME_DOMAIN;
+}
+
+// Persist the session in the browser so users stay logged in across visits
+// (this is what stops the "logged out again and again" problem).
+await setPersistence(auth, browserLocalPersistence);
+
+// ── State ───────────────────────────────────────────────────────────────────
+const state = {
+  user: null,
+  username: "",
+  channelId: null,
+  peerName: null,
+  peerUid: null,
+  isGroup: false,
+  groupMembers: [],       // [{uid, username}] for the open group
+  groupMemberUids: [],
+  pendingGroupMembers: [], // chips staged in the New Group modal: [{uid, username}]
+  unsubMessages: null,
+  unsubChannel: null,
+  unsubContacts: null,
+  unsubPresence: null,
+  typingTimeout: null,
+  isTypingFlagSet: false,
+  presenceInterval: null,
+  editingMessageId: null,
+  replyingTo: null,      // { messageId, text, senderName }
+  msgElements: new Map(),// messageId -> DOM refs, so re-renders update in place instead of rebuilding
+  activeMenuMsg: null,
+  latestMessages: [],
+  peerReadAt: null,
+  peerTyping: false,
+  peerPresence: null,
+  // ── E2E encryption state ──────────────────────────────────────────────────
+  myKeyPair: null,      // { privateKey, publicJwk } CryptoKey + exportable JWK
+  sharedKey: null,      // CryptoKey (AES-GCM) derived for the current open channel
+  peerHasKey: false,    // whether the peer has published a public key yet
+  mediaObjectUrls: new Map(), // messageId -> decrypted blob: object URL (avoids re-decrypting on every re-render)
+  // ── Notifications ──────────────────────────────────────────────────────────
+  knownLastMessageAt: new Map(), // channelId -> last seen lastMessageAt.toMillis(), used to detect genuinely new messages
+  contactsFirstLoad: true,       // suppresses a flood of notifications for pre-existing chats on initial load
+};
+
+// ── End-to-end encryption (Web Crypto, ECDH P-256 + AES-256-GCM) ────────────
+// Every user has a long-lived ECDH key pair. The private key never leaves
+// this browser (stored only in localStorage on this device); only the public
+// key is published to Firestore. Two peers derive the SAME AES key locally
+// from (my private key + their public key) without either secret ever
+// crossing the network — Firestore/Storage only ever store ciphertext, so
+// Anthropic, Google/Firebase, or anyone reading the database sees nothing
+// but base64 noise.
+const ECDH_PARAMS = { name: "ECDH", namedCurve: "P-256" };
+
+function buf2b64(buf) {
+  return btoa(String.fromCharCode(...new Uint8Array(buf)));
+}
+function b642buf(b64) {
+  const bin = atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return arr.buffer;
+}
+
+// Generates (once per device) or loads this user's ECDH key pair. The
+// private key is kept in localStorage as a non-extractable-in-spirit JWK
+// (it never gets sent anywhere); the public key is published so peers can
+// derive a shared secret with us.
+async function ensureKeyPair() {
+  const storageKey = "e2ee_priv_" + state.user.uid;
+  let privateKey, publicJwk;
+  const stored = localStorage.getItem(storageKey);
+
+  if (stored) {
+    const { priv, pub } = JSON.parse(stored);
+    privateKey = await crypto.subtle.importKey("jwk", priv, ECDH_PARAMS, false, ["deriveKey"]);
+    publicJwk = pub;
+  } else {
+    const pair = await crypto.subtle.generateKey(ECDH_PARAMS, true, ["deriveKey"]);
+    const privJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+    publicJwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+    localStorage.setItem(storageKey, JSON.stringify({ priv: privJwk, pub: publicJwk }));
+    privateKey = await crypto.subtle.importKey("jwk", privJwk, ECDH_PARAMS, false, ["deriveKey"]);
+  }
+
+  state.myKeyPair = { privateKey, publicJwk };
+
+  // Publish the public key (safe to be public by design) so peers can reach us.
+  try {
+    await updateDoc(doc(db, "users", state.user.uid), { publicKey: JSON.stringify(publicJwk) });
+  } catch (err) {
+    console.error("publishing public key failed (check Firestore rules allow users to update their own users/{uid} doc):", err);
+  }
+}
+
+// Loads the peer's public key and derives the shared AES-GCM key for the
+// currently open channel. If the peer hasn't generated a key yet (e.g. an
+// older account that hasn't opened the app since this feature shipped),
+// state.sharedKey stays null and the UI falls back to a clearly-labelled
+// unencrypted mode rather than silently failing.
+async function deriveSharedKeyForPeer(peerUid) {
+  state.sharedKey = null;
+  state.peerHasKey = false;
+  try {
+    const peerDoc = await getDoc(doc(db, "users", peerUid));
+    const raw = peerDoc.exists() ? peerDoc.data().publicKey : null;
+    if (!raw || !state.myKeyPair) return;
+    const peerJwk = JSON.parse(raw);
+    const peerPublicKey = await crypto.subtle.importKey("jwk", peerJwk, ECDH_PARAMS, false, []);
+    state.sharedKey = await crypto.subtle.deriveKey(
+      { name: "ECDH", public: peerPublicKey },
+      state.myKeyPair.privateKey,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"]
+    );
+    state.peerHasKey = true;
+  } catch (err) {
+    console.error("key derivation failed:", err);
+  }
+}
+
+async function encryptForChannel(plaintext) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const enc = new TextEncoder().encode(plaintext || "");
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, state.sharedKey, enc);
+  return { ct: buf2b64(ct), iv: buf2b64(iv) };
+}
+
+async function decryptForChannel(ctB64, ivB64) {
+  if (!state.sharedKey || !ctB64 || !ivB64) return null;
+  try {
+    const pt = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: b642buf(ivB64) },
+      state.sharedKey,
+      b642buf(ctB64)
+    );
+    return new TextDecoder().decode(pt);
+  } catch (err) {
+    console.error("decrypt failed (mismatched keys or corrupted ciphertext):", err);
+    return null;
+  }
+}
+
+async function encryptBytesForChannel(arrayBuffer) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, state.sharedKey, arrayBuffer);
+  return { ct, iv: buf2b64(iv) };
+}
+
+async function decryptBytesForChannel(arrayBuffer, ivB64) {
+  if (!state.sharedKey) return null;
+  return await crypto.subtle.decrypt({ name: "AES-GCM", iv: b642buf(ivB64) }, state.sharedKey, arrayBuffer);
+}
+
+// Resolves a message's media to a usable URL: if the file isn't encrypted,
+// that's just m.fileUrl. If it is encrypted, fetch the ciphertext, decrypt it
+// locally with the channel's shared key, and hand back a blob: object URL —
+// cached per message so re-renders (read receipts, tick updates, etc.) don't
+// re-download and re-decrypt the same file repeatedly.
+async function renderEncryptedOrPlainMedia(m, onReady, onWaiting) {
+  if (!m.fileEnc) { onReady(m.fileUrl); return; }
+  const cached = state.mediaObjectUrls.get(m.id);
+  if (cached) { onReady(cached); return; }
+  if (!state.sharedKey) { onWaiting(); return; }
+  try {
+    const res = await fetch(m.fileUrl);
+    const ciphertext = await res.arrayBuffer();
+    const plainBuf = await decryptBytesForChannel(ciphertext, m.fileIv);
+    if (!plainBuf) { onWaiting(); return; }
+    const blob = new Blob([plainBuf], { type: m.fileType || "application/octet-stream" });
+    const objectUrl = URL.createObjectURL(blob);
+    state.mediaObjectUrls.set(m.id, objectUrl);
+    onReady(objectUrl);
+  } catch (err) {
+    console.error("media decrypt failed:", err);
+    onWaiting();
+  }
+}
+
+function updateEncryptionBanner() {
+  const el = document.getElementById("encBanner");
+  if (!el) return;
+  if (state.isGroup) {
+    el.textContent = "👥 Group chat — messages here are not end-to-end encrypted";
+    el.classList.add("unencrypted");
+    return;
+  }
+  if (state.sharedKey) {
+    el.textContent = "🔒 Messages and files in this chat are end-to-end encrypted";
+    el.classList.remove("unencrypted");
+  } else {
+    el.textContent = "🔓 Waiting for " + (state.peerName || "your contact") + " to enable encryption — new messages will send unencrypted for now";
+    el.classList.add("unencrypted");
+  }
+}
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function initials(name) {
+  if (!name) return "?";
+  return name.trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+}
+
+function fmtTime(ts) {
+  if (!ts) return "";
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function fmtDate(ts) {
+  if (!ts) return "";
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return "Today";
+  const y = new Date(now); y.setDate(y.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return "Yesterday";
+  return d.toLocaleDateString([], { month: "long", day: "numeric" });
+}
+
+function fmtFileSize(bytes) {
+  if (!bytes) return "";
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KB";
+  return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+}
+
+// Renders the peer's presence as relative time, the way most chat apps phrase it.
+function fmtLastSeen(ts) {
+  if (!ts) return "offline";
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  const diffMs = Date.now() - d.getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return "last seen just now";
+  if (mins < 60) return "last seen " + mins + "m ago";
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return "last seen " + hrs + "h ago";
+  const now = new Date();
+  if (d.toDateString() === new Date(now.setDate(now.getDate() - 1)).toDateString()) {
+    return "last seen yesterday";
+  }
+  return "last seen " + d.toLocaleDateString([], { month: "short", day: "numeric" });
+}
+
+function showSys(text) {
+  const chatBody = document.getElementById("chatBody");
+  const el = document.createElement("div");
+  el.className = "sys-msg";
+  el.textContent = text;
+  chatBody.appendChild(el);
+  chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+// Deterministic, order-independent channel id for two usernames so the
+// same pair of people always reconnects to the same persistent thread.
+function channelIdFor(usernameA, usernameB) {
+  const a = usernameA.trim().toLowerCase();
+  const b = usernameB.trim().toLowerCase();
+  return [a, b].sort().join("__");
+}
+
+// ── Presence (real online/last-seen, not just typing) ────────────────────────
+// We don't have Realtime Database's onDisconnect here, so presence is a
+// heartbeat: write online+lastSeenAt on a timer while the tab is open/visible,
+// and write offline immediately on tab-hide / sign-out / page close. A reader
+// also treats a heartbeat older than ~25s as stale, in case the tab crashed
+// without firing any of those events.
+const PRESENCE_HEARTBEAT_MS = 20000;
+const PRESENCE_STALE_MS = 25000;
+
+function setPresence(online) {
+  if (!state.user) return;
+  updateDoc(doc(db, "users", state.user.uid), {
+    online,
+    lastSeenAt: serverTimestamp()
+  }).catch((err) => console.error("presence error (check that Firestore rules let a user write their own users/{uid} doc):", err));
+}
+
+function handleVisibilityChange() {
+  if (!state.user) return;
+  setPresence(!document.hidden);
+}
+
+function handleBeforeUnload() {
+  if (!state.user) return;
+  setPresence(false);
+}
+
+function startPresence() {
+  setPresence(true);
+  if (state.presenceInterval) clearInterval(state.presenceInterval);
+  state.presenceInterval = setInterval(() => {
+    if (!document.hidden) setPresence(true);
+  }, PRESENCE_HEARTBEAT_MS);
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+  window.addEventListener("beforeunload", handleBeforeUnload);
+}
+
+function stopPresence() {
+  if (state.presenceInterval) { clearInterval(state.presenceInterval); state.presenceInterval = null; }
+  document.removeEventListener("visibilitychange", handleVisibilityChange);
+  window.removeEventListener("beforeunload", handleBeforeUnload);
+  setPresence(false);
+}
+
+function isPresenceFresh(data) {
+  if (!data || !data.online || !data.lastSeenAt) return false;
+  const ts = data.lastSeenAt.toMillis ? data.lastSeenAt.toMillis() : data.lastSeenAt;
+  return (Date.now() - ts) < PRESENCE_STALE_MS;
+}
+
+// ── Auth state ───────────────────────────────────────────────────────────────
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    state.user = user;
+    // Look up the stored username record (email alone won't have it on reload)
+    const userDoc = await getDoc(doc(db, "users", user.uid));
+    state.username = userDoc.exists() ? userDoc.data().username : (user.displayName || "user");
+    await ensureKeyPair();
+    startPresence();
+    setupLobby();
+    showScreen("lobby");
+    refreshNotifPopup();
+  } else {
+    stopPresence();
+    state.user = null;
+    showScreen("auth");
+  }
+});
+
+// ── Browser notifications ────────────────────────────────────────────────────
+// Shows a small persistent popup nudging the user to enable notification
+// permission, and keeps it visible on every screen until permission is
+// actually granted (re-checked whenever the tab regains focus, in case the
+// user changed the permission from the browser's site settings).
+function refreshNotifPopup() {
+  const popup = document.getElementById("notifPopup");
+  if (!popup) return;
+  if (!("Notification" in window) || !state.user) {
+    popup.style.display = "none";
+    return;
+  }
+  if (Notification.permission === "granted") {
+    popup.style.display = "none";
+  } else if (Notification.permission === "denied") {
+    popup.style.display = "flex";
+    document.getElementById("notifPopupSub").textContent =
+      "Notifications are blocked. Enable them in your browser's site settings to get alerts for new messages.";
+    document.getElementById("notifAllowBtn").textContent = "How";
+    document.getElementById("notifAllowBtn").onclick = () => {
+      alert("Notifications are blocked for this site. Open your browser's address-bar site settings (the lock/info icon) and set Notifications to Allow, then reload the page.");
+    };
+  } else {
+    popup.style.display = "flex";
+    document.getElementById("notifPopupSub").textContent = "Get notified the moment a new message arrives.";
+    document.getElementById("notifAllowBtn").textContent = "Allow";
+    document.getElementById("notifAllowBtn").onclick = requestNotifPermission;
+  }
+}
+
+window.requestNotifPermission = async function() {
+  if (!("Notification" in window)) return;
+  try {
+    await Notification.requestPermission();
+  } catch (err) {
+    console.error("notification permission request failed:", err);
+  }
+  refreshNotifPopup();
+};
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshNotifPopup();
+});
+window.addEventListener("focus", refreshNotifPopup);
+
+// Fires a real OS/browser notification for an incoming message. Only called
+// for messages from the other person (never our own), and only shown when
+// permission has actually been granted. Clicking it focuses the tab and
+// opens that conversation.
+function fireMessageNotification(peerName, peerUid, channelId, bodyText) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  // Don't interrupt with a system notification while the user is actively
+  // looking at this exact conversation in a focused tab.
+  if (!document.hidden && state.channelId === channelId) return;
+  try {
+    const n = new Notification(peerName, {
+      body: bodyText || "Sent you a message",
+      tag: channelId,
+      renotify: true
+    });
+    n.onclick = () => {
+      window.focus();
+      if (state.channelId !== channelId) openChatWith(peerName, peerUid, channelId);
+      n.close();
+    };
+  } catch (err) {
+    console.error("notification failed:", err);
+  }
+}
+
+// ── Tab switching ────────────────────────────────────────────────────────────
+window.switchTab = function(tab) {
+  const siForm = document.getElementById("signinForm");
+  const suForm = document.getElementById("signupForm");
+  const siTab = document.getElementById("tabSignin");
+  const suTab = document.getElementById("tabSignup");
+  if (tab === "signin") {
+    siForm.style.display = "";
+    suForm.style.display = "none";
+    siTab.classList.add("active");
+    suTab.classList.remove("active");
+  } else {
+    siForm.style.display = "none";
+    suForm.style.display = "";
+    siTab.classList.remove("active");
+    suTab.classList.add("active");
+  }
+};
+
+function validUsername(u) {
+  return /^[a-zA-Z0-9_]{3,20}$/.test(u);
+}
+
+// ── Sign in ──────────────────────────────────────────────────────────────────
+window.doSignIn = async function() {
+  const username = document.getElementById("siUsername").value.trim();
+  const password = document.getElementById("siPassword").value;
+  const errEl = document.getElementById("siError");
+  const btn = document.getElementById("siBtn");
+  errEl.textContent = "";
+  if (!username || !password) { errEl.textContent = "Please fill in all fields."; return; }
+  btn.disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth, usernameToEmail(username), password);
+  } catch(e) {
+    console.error("Sign in error:", e.code, e.message);
+    errEl.textContent = friendlyAuthError(e.code, e.message);
+    btn.disabled = false;
+  }
+};
+
+// ── Sign up ──────────────────────────────────────────────────────────────────
+window.doSignUp = async function() {
+  const username = document.getElementById("suUsername").value.trim();
+  const password = document.getElementById("suPassword").value;
+  const errEl = document.getElementById("suError");
+  const btn = document.getElementById("suBtn");
+  errEl.textContent = "";
+  if (!username || !password) { errEl.textContent = "Please fill in all fields."; return; }
+  if (!validUsername(username)) {
+    errEl.textContent = "Username must be 3-20 characters: letters, numbers, underscore only.";
+    return;
+  }
+  btn.disabled = true;
+  try {
+    // Create the auth account first. Firestore rules require request.auth != null,
+    // so we can't check/claim usernames until after the user is signed in.
+    const cred = await createUserWithEmailAndPassword(auth, usernameToEmail(username), password);
+    await updateProfile(cred.user, { displayName: username });
+
+    // Now that we're authenticated, try to claim the username atomically.
+    const usernameRef = doc(db, "usernames", username.toLowerCase());
+    try {
+      await runTransaction(db, async (tx) => {
+        const existing = await tx.get(usernameRef);
+        if (existing.exists()) {
+          throw new Error("username-taken");
+        }
+        tx.set(usernameRef, { uid: cred.user.uid, username });
+        tx.set(doc(db, "users", cred.user.uid), { username, usernameLower: username.toLowerCase() });
+      });
+    } catch (claimErr) {
+      // Username was taken (or claim failed) — undo the auth account so they can retry.
+      await cred.user.delete().catch(() => {});
+      if (claimErr.message === "username-taken") {
+        errEl.textContent = "That username is already taken.";
+      } else {
+        console.error("Username claim error:", claimErr.code, claimErr.message);
+        errEl.textContent = friendlyAuthError(claimErr.code, claimErr.message);
+      }
+      btn.disabled = false;
+      return;
+    }
+  } catch(e) {
+    console.error("Sign up error:", e.code, e.message);
+    errEl.textContent = friendlyAuthError(e.code, e.message);
+    btn.disabled = false;
+  }
+};
+
+// ── Sign out ─────────────────────────────────────────────────────────────────
+window.doSignOut = async function() {
+  cleanupChatListeners();
+  cleanupContactsListener();
+  await signOut(auth);
+};
+
+function friendlyAuthError(code, message) {
+  const map = {
+    "auth/invalid-email": "Invalid username.",
+    "auth/user-not-found": "No account found with that username.",
+    "auth/wrong-password": "Incorrect password.",
+    "auth/email-already-in-use": "That username is already taken.",
+    "auth/weak-password": "Password must be at least 6 characters.",
+    "auth/too-many-requests": "Too many attempts. Try again later.",
+    "auth/invalid-credential": "Incorrect username or password.",
+    "auth/operation-not-allowed": "Username/password sign-in isn't enabled for this app yet.",
+    "auth/network-request-failed": "Network error — check your connection and try again.",
+    "permission-denied": "Database permission denied — check Firestore security rules.",
+  };
+  if (map[code]) return map[code];
+  // Surface the real reason instead of hiding it, so it can actually be diagnosed.
+  return code ? `Error: ${code}` : (message || "Something went wrong. Please try again.");
+}
+
+// ── Lobby / contacts list ─────────────────────────────────────────────────────
+function setupLobby() {
+  const name = state.username;
+  document.getElementById("lobbyAvatar").textContent = initials(name);
+  document.getElementById("lobbyDisplayName").textContent = name;
+  document.getElementById("lobbyErr").textContent = "";
+  document.getElementById("findBtn").disabled = false;
+  document.getElementById("findInput").value = "";
+  loadContacts();
+}
+
+function cleanupContactsListener() {
+  if (state.unsubContacts) { state.unsubContacts(); state.unsubContacts = null; }
+}
+
+function loadContacts() {
+  cleanupContactsListener();
+  const listEl = document.getElementById("contactsList");
+  const emptyEl = document.getElementById("contactsEmpty");
+
+  const q = query(
+    collection(db, "channels"),
+    where("members", "array-contains", state.user.uid),
+    orderBy("lastMessageAt", "desc"),
+    limit(50)
+  );
+
+  state.unsubContacts = onSnapshot(q, (snap) => {
+    listEl.innerHTML = "";
+    if (snap.empty) {
+      listEl.appendChild(emptyEl);
+      state.contactsFirstLoad = false;
+      return;
+    }
+    let idx = 0;
+    snap.forEach((docSnap) => {
+      const ch = docSnap.data();
+      const isGroup = ch.type === "group";
+      const peerName = isGroup ? null : (ch.uidA === state.user.uid ? ch.usernameB : ch.usernameA);
+      const peerUid = isGroup ? null : (ch.uidA === state.user.uid ? ch.uidB : ch.uidA);
+      const displayName = isGroup ? (ch.name || "Group") : peerName;
+
+      // Detect a genuinely new incoming message and fire a notification for
+      // it (skipped on the very first snapshot so opening the app doesn't
+      // notify about every existing conversation).
+      const lastMsgFromPeerCheck = ch.lastMessageSenderUid && ch.lastMessageSenderUid !== state.user.uid;
+      const lastAtMillis = ch.lastMessageAt ? ch.lastMessageAt.toMillis() : 0;
+      const prevMillis = state.knownLastMessageAt.get(docSnap.id) || 0;
+      if (!state.contactsFirstLoad && lastMsgFromPeerCheck && lastAtMillis > prevMillis) {
+        const notifName = isGroup ? (displayName + " · " + (ch.lastMessageSenderName || "")) : displayName;
+        fireMessageNotification(notifName, peerUid, docSnap.id, ch.lastMessageText || "Sent you a message");
+      }
+      if (lastAtMillis) state.knownLastMessageAt.set(docSnap.id, lastAtMillis);
+
+      const myReadAt = (ch.readAt || {})[state.user.uid] || null;
+      const lastMsgFromPeer = ch.lastMessageSenderUid && ch.lastMessageSenderUid !== state.user.uid;
+      const isUnread = !!(
+        lastMsgFromPeer &&
+        ch.lastMessageAt &&
+        (!myReadAt || myReadAt.toMillis() < ch.lastMessageAt.toMillis())
+      );
+
+      const row = document.createElement("div");
+      row.className = "contact-row";
+      row.style.animationDelay = Math.min(idx * 0.035, 0.4) + "s";
+      idx++;
+      row.onclick = () => {
+        if (isGroup) openGroupChat(docSnap.id, ch);
+        else openChatWith(peerName, peerUid, docSnap.id);
+      };
+
+      const av = document.createElement("div");
+      av.className = "contacts-avatar" + (isGroup ? " group-avatar" : "");
+      av.textContent = isGroup ? "👥" : initials(peerName);
+
+      const info = document.createElement("div");
+      info.className = "contact-info";
+      const nm = document.createElement("div");
+      nm.className = "contact-name" + (isUnread ? " unread" : "");
+      nm.textContent = displayName;
+      const prev = document.createElement("div");
+      prev.className = "contact-preview" + (isUnread ? " unread" : "");
+      const previewPrefix = isGroup && ch.lastMessageSenderName ? (ch.lastMessageSenderName + ": ") : "";
+      prev.textContent = ch.lastMessageText ? (previewPrefix + ch.lastMessageText) : "No messages yet";
+      info.appendChild(nm);
+      info.appendChild(prev);
+
+      const right = document.createElement("div");
+      right.style.display = "flex";
+      right.style.flexDirection = "column";
+      right.style.alignItems = "flex-end";
+      right.style.gap = "6px";
+
+      const time = document.createElement("div");
+      time.className = "contact-time";
+      time.textContent = ch.lastMessageAt ? fmtTime(ch.lastMessageAt) : "";
+      right.appendChild(time);
+
+      if (isGroup) {
+        const badge = document.createElement("div");
+        badge.className = "group-badge";
+        badge.textContent = (ch.members ? ch.members.length : 0) + " members";
+        right.appendChild(badge);
+      }
+
+      if (isUnread) {
+        const badge = document.createElement("div");
+        badge.className = "contact-unread-badge";
+        badge.textContent = "●";
+        right.appendChild(badge);
+      }
+
+      row.appendChild(av);
+      row.appendChild(info);
+      row.appendChild(right);
+      listEl.appendChild(row);
+    });
+    state.contactsFirstLoad = false;
+  }, (err) => {
+    console.error("Contacts list error:", err);
+    listEl.innerHTML = "";
+    const errDiv = document.createElement("div");
+    errDiv.className = "contacts-empty";
+    errDiv.style.color = "#e53935";
+    const msg = err.message || err.code || "unknown error";
+    errDiv.innerHTML = "Couldn't load chats: " + linkifyUrls(msg);
+    listEl.appendChild(errDiv);
+  });
+}
+
+// Turns any https:// URL inside a plain-text error message into a tappable link.
+function linkifyUrls(text) {
+  const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return escaped.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:#D97757; text-decoration:underline;">$1</a>');
+}
+
+// ── Start / open a chat with a specific username ──────────────────────────────
+window.findContact = async function() {
+  const input = document.getElementById("findInput");
+  const targetUsername = input.value.trim();
+  const errEl = document.getElementById("lobbyErr");
+  errEl.textContent = "";
+
+  if (!targetUsername) { errEl.textContent = "Type a username first."; return; }
+  if (targetUsername.toLowerCase() === state.username.toLowerCase()) {
+    errEl.textContent = "You can't chat with yourself.";
+    return;
+  }
+
+  document.getElementById("findBtn").disabled = true;
+  try {
+    const lookup = await getDoc(doc(db, "usernames", targetUsername.toLowerCase()));
+    if (!lookup.exists()) {
+      errEl.textContent = "No user found with that username.";
+      document.getElementById("findBtn").disabled = false;
+      return;
+    }
+    const peerUid = lookup.data().uid;
+    const peerUsername = lookup.data().username;
+    const channelId = channelIdFor(state.username, peerUsername);
+
+    // Don't getDoc() a channel that might not exist yet — the security rule
+    // checks resource.data.members, which can't be evaluated on a missing
+    // document and Firestore denies the read instead of saying "not found."
+    // A transaction's create-if-missing avoids that read entirely.
+    const channelRef = doc(db, "channels", channelId);
+    await runTransaction(db, async (tx) => {
+      const channelSnap = await tx.get(channelRef);
+      if (!channelSnap.exists()) {
+        const iAmA = state.user.uid < peerUid;
+        tx.set(channelRef, {
+          members: [state.user.uid, peerUid],
+          uidA: iAmA ? state.user.uid : peerUid,
+          uidB: iAmA ? peerUid : state.user.uid,
+          usernameA: iAmA ? state.username : peerUsername,
+          usernameB: iAmA ? peerUsername : state.username,
+          createdAt: serverTimestamp(),
+          lastMessageAt: serverTimestamp(),
+          lastMessageText: ""
+        });
+      }
+    });
+
+    openChatWith(peerUsername, peerUid, channelId);
+  } catch(err) {
+    console.error(err);
+    errEl.textContent = "Couldn't start chat. Please try again.";
+  } finally {
+    document.getElementById("findBtn").disabled = false;
+  }
+};
+
+// ── Chat ─────────────────────────────────────────────────────────────────────
+function openChatWith(peerName, peerUid, channelId) {
+  state.channelId = channelId;
+  state.peerName = peerName;
+  state.peerUid = peerUid;
+  state.isGroup = false;
+  state.groupMembers = [];
+  state.groupMemberUids = [];
+  enterChat();
+}
+
+function openGroupChat(channelId, ch) {
+  state.channelId = channelId;
+  state.peerName = ch.name || "Group";
+  state.peerUid = null;
+  state.isGroup = true;
+  state.groupMemberUids = ch.members || [];
+  state.groupMembers = ch.memberNames ? Object.entries(ch.memberNames).map(([uid, username]) => ({ uid, username })) : [];
+  enterChat();
+}
+
+// ── New Group modal ─────────────────────────────────────────────────────────
+window.openGroupModal = function() {
+  state.pendingGroupMembers = [];
+  document.getElementById("groupNameInput").value = "";
+  document.getElementById("groupMemberInput").value = "";
+  document.getElementById("groupModalErr").textContent = "";
+  renderGroupChips();
+  document.getElementById("groupModalOverlay").classList.add("open");
+  setTimeout(() => document.getElementById("groupNameInput").focus(), 50);
+};
+
+window.closeGroupModal = function() {
+  document.getElementById("groupModalOverlay").classList.remove("open");
+};
+
+function renderGroupChips() {
+  const list = document.getElementById("groupChipList");
+  list.innerHTML = "";
+  state.pendingGroupMembers.forEach((m) => {
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    const label = document.createElement("span");
+    label.textContent = m.username;
+    const removeBtn = document.createElement("button");
+    removeBtn.textContent = "×";
+    removeBtn.onclick = () => {
+      state.pendingGroupMembers = state.pendingGroupMembers.filter((x) => x.uid !== m.uid);
+      renderGroupChips();
+    };
+    chip.appendChild(label);
+    chip.appendChild(removeBtn);
+    list.appendChild(chip);
+  });
+}
+
+window.addGroupMember = async function() {
+  const input = document.getElementById("groupMemberInput");
+  const username = input.value.trim();
+  const errEl = document.getElementById("groupModalErr");
+  errEl.textContent = "";
+  if (!username) return;
+  if (username.toLowerCase() === state.username.toLowerCase()) {
+    errEl.textContent = "You're already in the group.";
+    return;
+  }
+  if (state.pendingGroupMembers.some((m) => m.username.toLowerCase() === username.toLowerCase())) {
+    errEl.textContent = "Already added.";
+    return;
+  }
+  try {
+    const lookup = await getDoc(doc(db, "usernames", username.toLowerCase()));
+    if (!lookup.exists()) {
+      errEl.textContent = "No user found with that username.";
+      return;
+    }
+    state.pendingGroupMembers.push({ uid: lookup.data().uid, username: lookup.data().username });
+    renderGroupChips();
+    input.value = "";
+    input.focus();
+  } catch (err) {
+    console.error(err);
+    errEl.textContent = "Couldn't look up that user. Try again.";
+  }
+};
+
+window.createGroup = async function() {
+  const nameInput = document.getElementById("groupNameInput");
+  const name = nameInput.value.trim();
+  const errEl = document.getElementById("groupModalErr");
+  errEl.textContent = "";
+
+  if (!name) { errEl.textContent = "Give your group a name."; return; }
+  if (state.pendingGroupMembers.length < 1) { errEl.textContent = "Add at least one member."; return; }
+
+  const btn = document.getElementById("createGroupBtn");
+  btn.disabled = true;
+  try {
+    const members = [state.user.uid, ...state.pendingGroupMembers.map((m) => m.uid)];
+    const memberNames = { [state.user.uid]: state.username };
+    state.pendingGroupMembers.forEach((m) => { memberNames[m.uid] = m.username; });
+
+    const channelRef = await addDoc(collection(db, "channels"), {
+      type: "group",
+      name,
+      members,
+      memberNames,
+      createdBy: state.user.uid,
+      createdAt: serverTimestamp(),
+      lastMessageAt: serverTimestamp(),
+      lastMessageText: "",
+      lastMessageSenderName: ""
+    });
+
+    closeGroupModal();
+    openGroupChat(channelRef.id, { name, members, memberNames });
+  } catch (err) {
+    console.error(err);
+    errEl.textContent = "Couldn't create the group. Please try again.";
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+// ── Message DOM helpers ───────────────────────────────────────────────────────
+// Messages are rendered once and then patched in place on later snapshots
+// (instead of wiping and rebuilding the whole list every time anything
+// changes). That's what stops the chat from "blinking": before, a typing
+// flag toggling every couple of seconds — or a read receipt updating — threw
+// away and recreated every bubble in the conversation, replaying each one's
+// entrance animation at once.
+function appendToChatBody(el) {
+  const chatBody = document.getElementById("chatBody");
+  const typingRow = document.getElementById("typingRow");
+  if (typingRow && typingRow.parentNode === chatBody) {
+    chatBody.insertBefore(el, typingRow);
+  } else {
+    chatBody.appendChild(el);
+  }
+}
+
+function setTypingRowVisible(visible) {
+  const chatBody = document.getElementById("chatBody");
+  let row = document.getElementById("typingRow");
+  if (visible) {
+    if (!row) {
+      row = document.createElement("div");
+      row.id = "typingRow";
+      row.className = "typing-bubble-row";
+      row.innerHTML = '<div class="typing-bubble"><span></span><span></span><span></span></div>';
+    }
+    chatBody.appendChild(row); // re-appending an existing node just moves it to the end
+    chatBody.scrollTop = chatBody.scrollHeight;
+  } else if (row) {
+    row.remove();
+  }
+}
+
+function ensureMessageRow(m, myUid) {
+  let entry = state.msgElements.get(m.id);
+  if (entry) return entry;
+  const isMe = m.senderUid === myUid;
+
+  const row = document.createElement("div");
+  row.className = "msg-row " + (isMe ? "me" : "them");
+  row.dataset.msgId = m.id;
+
+  const col = document.createElement("div");
+  col.className = "bubble-col";
+
+  const senderNameEl = document.createElement("div");
+  senderNameEl.className = "sender-name";
+  senderNameEl.style.display = "none";
+  col.appendChild(senderNameEl);
+
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+
+  const quickReact = document.createElement("div");
+  quickReact.className = "quick-react-bar";
+  ["❤️", "😂", "👍", "😮", "😢", "🔥"].forEach((emoji) => {
+    const b = document.createElement("button");
+    b.textContent = emoji;
+    b.onclick = (e) => { e.stopPropagation(); toggleReaction(m.id, emoji); quickReact.classList.remove("open"); };
+    quickReact.appendChild(b);
+  });
+  bubble.appendChild(quickReact);
+
+  const quoteEl = document.createElement("div");
+  quoteEl.className = "msg-quote";
+  quoteEl.style.display = "none";
+  bubble.appendChild(quoteEl);
+
+  const mediaEl = document.createElement("div");
+  mediaEl.className = "msg-media";
+  mediaEl.style.display = "none";
+  bubble.appendChild(mediaEl);
+
+  const textEl = document.createElement("div");
+  textEl.className = "msg-text";
+  bubble.appendChild(textEl);
+
+  const meta = document.createElement("div");
+  meta.className = "bubble-meta";
+
+  const kebabBtn = document.createElement("button");
+  kebabBtn.className = "kebab-btn";
+  kebabBtn.textContent = "\u22EF";
+  kebabBtn.title = "Message actions";
+  meta.appendChild(kebabBtn);
+
+  const editedTag = document.createElement("span");
+  editedTag.className = "edited-tag";
+  editedTag.textContent = "edited";
+  editedTag.style.display = "none";
+  meta.appendChild(editedTag);
+
+  const timeEl = document.createElement("span");
+  meta.appendChild(timeEl);
+
+  let tickEl = null;
+  if (isMe) {
+    tickEl = document.createElement("span");
+    tickEl.className = "tick sent";
+    tickEl.textContent = "✓✓";
+    meta.appendChild(tickEl);
+  }
+
+  bubble.appendChild(meta);
+
+  // Double-click/tap a bubble to open the quick reaction picker.
+  bubble.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    document.querySelectorAll(".quick-react-bar.open").forEach((b) => { if (b !== quickReact) b.classList.remove("open"); });
+    quickReact.classList.toggle("open");
+  });
+
+  const reactionBar = document.createElement("div");
+  reactionBar.className = "reaction-bar";
+
+  col.appendChild(bubble);
+  col.appendChild(reactionBar);
+  row.appendChild(col);
+
+  entry = { row, col, bubble, senderNameEl, quoteEl, mediaEl, textEl, timeEl, tickEl, editedTag, kebabBtn, reactionBar, isMe };
+  state.msgElements.set(m.id, entry);
+  return entry;
+}
+
+// Toggle my reaction emoji on a message — stored as a map of emoji -> array of uids.
+window.toggleReaction = async function(messageId, emoji) {
+  if (!state.channelId) return;
+  const msgRef = doc(db, "channels", state.channelId, "messages", messageId);
+  const m = state.latestMessages.find((x) => x.id === messageId);
+  const current = (m && m.reactions && m.reactions[emoji]) || [];
+  const mine = current.includes(state.user.uid);
+  const next = mine ? current.filter((u) => u !== state.user.uid) : [...current, state.user.uid];
+  try {
+    await updateDoc(msgRef, { ["reactions." + emoji]: next });
+  } catch (err) {
+    console.error("reaction error:", err);
+  }
+};
+
+function renderReactions(entry, m) {
+  const bar = entry.reactionBar;
+  bar.innerHTML = "";
+  const reactions = m.reactions || {};
+  Object.keys(reactions).forEach((emoji) => {
+    const uids = reactions[emoji] || [];
+    if (!uids.length) return;
+    const pill = document.createElement("div");
+    pill.className = "reaction-pill" + (uids.includes(state.user.uid) ? " mine" : "");
+    pill.innerHTML = emoji + ' <span class="count">' + uids.length + "</span>";
+    pill.onclick = () => toggleReaction(m.id, emoji);
+    bar.appendChild(pill);
+  });
+}
+
+function updateMessageContent(entry, m) {
+  entry.timeEl.textContent = fmtTime(m.createdAt);
+
+  if (state.isGroup && !entry.isMe) {
+    entry.senderNameEl.textContent = m.senderName || "Member";
+    entry.senderNameEl.style.display = "";
+  } else {
+    entry.senderNameEl.style.display = "none";
+  }
+
+  renderReactions(entry, m);
+
+  if (m.deleted) {
+    entry.bubble.classList.add("deleted");
+    entry.quoteEl.style.display = "none";
+    entry.mediaEl.style.display = "none";
+    entry.textEl.classList.add("deleted-text");
+    entry.textEl.textContent = "Message deleted";
+    entry.editedTag.style.display = "none";
+    entry.kebabBtn.style.display = "none";
+  } else {
+    entry.bubble.classList.remove("deleted");
+    entry.textEl.classList.remove("deleted-text");
+    entry.kebabBtn.style.display = "";
+    entry.editedTag.style.display = m.edited ? "" : "none";
+
+    // ── Decrypt body text ──────────────────────────────────────────────────
+    if (m.enc) {
+      if (state.sharedKey) {
+        entry.textEl.textContent = m.text ? "Decrypting…" : "";
+        decryptForChannel(m.text, m.iv).then((plain) => {
+          entry.textEl.textContent = plain !== null ? plain : "🔒 Couldn't decrypt this message";
+        });
+      } else {
+        entry.textEl.textContent = m.text ? "🔒 Encrypted message" : "";
+      }
+    } else {
+      entry.textEl.textContent = m.text || "";
+    }
+
+    if (m.replyTo) {
+      entry.quoteEl.style.display = "";
+      entry.quoteEl.innerHTML = "";
+      const who = document.createElement("div");
+      who.className = "msg-quote-who";
+      who.textContent = m.replyTo.senderName || "";
+      const snippet = document.createElement("div");
+      snippet.className = "msg-quote-text";
+      if (m.replyTo.enc) {
+        snippet.textContent = state.sharedKey ? "…" : "🔒 Encrypted";
+        if (state.sharedKey) {
+          decryptForChannel(m.replyTo.text, m.replyTo.iv).then((plain) => {
+            snippet.textContent = plain !== null ? plain : "🔒 Encrypted";
+          });
+        }
+      } else {
+        snippet.textContent = m.replyTo.text || "";
+      }
+      entry.quoteEl.appendChild(who);
+      entry.quoteEl.appendChild(snippet);
+      entry.quoteEl.onclick = () => scrollToMessage(m.replyTo.messageId);
+    } else {
+      entry.quoteEl.style.display = "none";
+    }
+
+    if (m.fileUrl) {
+      entry.mediaEl.style.display = "";
+      entry.mediaEl.innerHTML = "";
+      if (m.type === "image") {
+        const img = document.createElement("img");
+        img.className = "msg-image";
+        img.loading = "lazy";
+        img.alt = m.fileName || "Photo";
+        entry.mediaEl.appendChild(img);
+        renderEncryptedOrPlainMedia(m, (objectUrl) => {
+          img.src = objectUrl;
+          img.onclick = () => window.open(objectUrl, "_blank");
+        }, () => { img.alt = "🔒 Waiting for encryption key…"; });
+      } else {
+        const card = document.createElement("a");
+        card.className = "file-card";
+        card.target = "_blank";
+        card.rel = "noopener";
+        const icon = document.createElement("div");
+        icon.className = "file-icon";
+        icon.textContent = "\uD83D\uDCCE";
+        const metaWrap = document.createElement("div");
+        metaWrap.className = "file-meta";
+        const nameEl = document.createElement("div");
+        nameEl.className = "file-name";
+        nameEl.textContent = m.fileName || "File";
+        const sizeEl = document.createElement("div");
+        sizeEl.className = "file-size";
+        sizeEl.textContent = m.fileEnc && !state.sharedKey ? "🔒 Waiting for key…" : fmtFileSize(m.fileSize);
+        metaWrap.appendChild(nameEl);
+        metaWrap.appendChild(sizeEl);
+        card.appendChild(icon);
+        card.appendChild(metaWrap);
+        entry.mediaEl.appendChild(card);
+        renderEncryptedOrPlainMedia(m, (objectUrl) => {
+          card.href = objectUrl;
+          sizeEl.textContent = fmtFileSize(m.fileSize);
+        }, () => {});
+      }
+    } else {
+      entry.mediaEl.style.display = "none";
+    }
+  }
+
+  entry.kebabBtn.onclick = (e) => {
+    e.stopPropagation();
+    showMsgMenu(entry.kebabBtn, m);
+  };
+
+  if (entry.tickEl) {
+    const peerReadAt = state.peerReadAt;
+    const wasRead = m.createdAt && peerReadAt && peerReadAt.toMillis() >= m.createdAt.toMillis();
+    entry.tickEl.className = "tick " + (wasRead ? "read" : "sent");
+  }
+}
+
+// Re-applies read-receipt ticks without touching anything else — called when
+// only the channel doc's readAt map changes, so the rest of the list never
+// has to re-render.
+function updateAllTicks() {
+  const peerReadAt = state.peerReadAt;
+  state.latestMessages.forEach((m) => {
+    const entry = state.msgElements.get(m.id);
+    if (entry && entry.tickEl) {
+      const wasRead = m.createdAt && peerReadAt && peerReadAt.toMillis() >= m.createdAt.toMillis();
+      entry.tickEl.className = "tick " + (wasRead ? "read" : "sent");
+    }
+  });
+}
+
+function renderMessagesDiff(messages) {
+  const chatBody = document.getElementById("chatBody");
+  const myUid = state.user.uid;
+  let prevDay = null;
+  let addedAny = false;
+
+  messages.forEach((m) => {
+    const dayLabel = m.createdAt ? fmtDate(m.createdAt) : prevDay;
+    const isNew = !state.msgElements.has(m.id);
+
+    if (isNew && dayLabel && dayLabel !== prevDay) {
+      const div = document.createElement("div");
+      div.className = "day-divider";
+      div.textContent = dayLabel;
+      appendToChatBody(div);
+    }
+    prevDay = dayLabel;
+
+    const entry = ensureMessageRow(m, myUid);
+    updateMessageContent(entry, m);
+    if (isNew) { appendToChatBody(entry.row); addedAny = true; }
+  });
+
+  if (addedAny) chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+function scrollToMessage(id) {
+  const entry = state.msgElements.get(id);
+  if (!entry) return;
+  entry.row.scrollIntoView({ behavior: "smooth", block: "center" });
+  entry.bubble.style.outline = "2px solid var(--tg-blue)";
+  setTimeout(() => { entry.bubble.style.outline = ""; }, 900);
+}
+
+// ── Per-message action menu (Reply / Edit / Delete) ───────────────────────────
+function showMsgMenu(anchorEl, m) {
+  const menu = document.getElementById("msgMenu");
+  menu.innerHTML = "";
+  const isMe = m.senderUid === state.user.uid;
+
+  const replyBtn = document.createElement("button");
+  replyBtn.className = "msg-menu-item";
+  replyBtn.textContent = "Reply";
+  replyBtn.onclick = () => { hideMsgMenu(); startReply(m); };
+  menu.appendChild(replyBtn);
+
+  if (isMe) {
+    const editBtn = document.createElement("button");
+    editBtn.className = "msg-menu-item";
+    editBtn.textContent = "Edit";
+    editBtn.onclick = () => { hideMsgMenu(); startEdit(m); };
+    menu.appendChild(editBtn);
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "msg-menu-item danger";
+    delBtn.textContent = "Delete";
+    delBtn.onclick = () => { hideMsgMenu(); confirmDelete(m); };
+    menu.appendChild(delBtn);
+  }
+
+  const rect = anchorEl.getBoundingClientRect();
+  menu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 160)) + "px";
+  menu.classList.add("open");
+  const menuHeight = menu.offsetHeight || 120;
+  menu.style.top = (rect.bottom + menuHeight > window.innerHeight
+    ? rect.top - menuHeight - 4
+    : rect.bottom + 4) + "px";
+  state.activeMenuMsg = m.id;
+}
+
+function hideMsgMenu() {
+  const menu = document.getElementById("msgMenu");
+  if (menu) menu.classList.remove("open");
+  state.activeMenuMsg = null;
+}
+
+document.addEventListener("click", (e) => {
+  const menu = document.getElementById("msgMenu");
+  if (!menu || !menu.classList.contains("open")) return;
+  if (e.target.closest("#msgMenu") || e.target.closest(".kebab-btn")) return;
+  hideMsgMenu();
+});
+
+// ── Reply / Edit compose state ────────────────────────────────────────────────
+function showComposeBanner(label, text) {
+  document.getElementById("composeBannerLabel").textContent = label;
+  document.getElementById("composeBannerText").textContent = text;
+  document.getElementById("composeBanner").style.display = "flex";
+}
+
+function hideComposeBanner() {
+  document.getElementById("composeBanner").style.display = "none";
+}
+
+async function startReply(m) {
+  let previewText;
+  if (m.fileUrl) {
+    previewText = m.type === "image" ? "Photo" : (m.fileName || "File");
+  } else if (m.enc) {
+    previewText = state.sharedKey ? (await decryptForChannel(m.text, m.iv)) || "🔒 Encrypted message" : "🔒 Encrypted message";
+  } else {
+    previewText = m.text || "";
+  }
+  state.replyingTo = {
+    messageId: m.id,
+    text: previewText,
+    senderName: m.senderUid === state.user.uid ? "You" : m.senderName
+  };
+  state.editingMessageId = null;
+  showComposeBanner("Reply", state.replyingTo.senderName + ": " + previewText);
+  document.getElementById("msgInput").focus();
+}
+
+async function startEdit(m) {
+  if (m.fileUrl) {
+    alert("Photos and files can't be edited — only the caption could, and that's not supported yet.");
+    return;
+  }
+  let plainText = m.text || "";
+  if (m.enc) {
+    if (!state.sharedKey) { alert("Can't edit this message until the encryption key is ready. Try again in a moment."); return; }
+    plainText = (await decryptForChannel(m.text, m.iv)) || "";
+  }
+  state.editingMessageId = m.id;
+  state.replyingTo = null;
+  const input = document.getElementById("msgInput");
+  input.value = plainText;
+  autoResize(input);
+  showComposeBanner("Editing message", plainText);
+  input.focus();
+}
+
+window.cancelCompose = function() {
+  state.replyingTo = null;
+  state.editingMessageId = null;
+  hideComposeBanner();
+  const input = document.getElementById("msgInput");
+  input.value = "";
+  autoResize(input);
+};
+
+function confirmDelete(m) {
+  if (!window.confirm("Delete this message? This can't be undone.")) return;
+  deleteMessage(m);
+}
+
+async function deleteMessage(m) {
+  try {
+    await updateDoc(doc(db, "channels", state.channelId, "messages", m.id), {
+      deleted: true,
+      text: "",
+      iv: null,
+      enc: false,
+      fileUrl: null,
+      fileEnc: false,
+      fileIv: null,
+      replyTo: null,
+      editedAt: serverTimestamp()
+    });
+    const last = state.latestMessages[state.latestMessages.length - 1];
+    if (last && last.id === m.id) {
+      updateDoc(doc(db, "channels", state.channelId), {
+        lastMessageText: "Message deleted"
+      }).catch(() => {});
+    }
+  } catch (err) {
+    console.error("delete error:", err);
+    // If you see permission-denied here, the message briefly looks deleted
+    // (optimistic local update) then "respawns" once Firestore rejects the
+    // write and reverts the local cache to match the server — that revert is
+    // exactly the bug this alert is meant to surface. Check that your
+    // Firestore rules let a message's sender update it (see firestore.rules).
+    alert("Couldn't delete that message (" + (err.code || err.message) + "). " +
+      (err.code === "permission-denied"
+        ? "Your Firestore security rules are blocking this update — that's also why the message reappeared after looking deleted."
+        : "Check your connection and try again."));
+  }
+}
+
+function enterChat() {
+  const peerName = state.peerName || "Unknown";
+  document.getElementById("peerName").textContent = peerName;
+  const avatarEl = document.getElementById("peerAvatar");
+  avatarEl.classList.toggle("group-avatar", state.isGroup);
+  avatarEl.childNodes[0].textContent = state.isGroup ? "👥" : initials(peerName);
+  document.getElementById("peerStatus").textContent = state.isGroup ? state.groupMemberUids.length + " members" : "";
+  document.getElementById("peerStatus").className = "chat-peer-status";
+  document.getElementById("onlineDot").style.display = "none";
+  document.getElementById("msgInput").disabled = false;
+  document.getElementById("sendBtn").disabled = false;
+  document.getElementById("attachBtn").disabled = false;
+  document.getElementById("chatBody").innerHTML = "";
+  document.getElementById("uploadProgress").style.display = "none";
+  hideComposeBanner();
+  showScreen("chat");
+
+  cleanupChatListeners();
+  state.msgElements.clear();
+  state.latestMessages = [];
+  state.peerReadAt = null;
+  state.peerTyping = false;
+  state.peerPresence = null;
+  state.editingMessageId = null;
+  state.replyingTo = null;
+  state.sharedKey = null;
+  state.peerHasKey = false;
+  state.mediaObjectUrls.forEach((url) => URL.revokeObjectURL(url));
+  state.mediaObjectUrls.clear();
+
+  const channelRef = doc(db, "channels", state.channelId);
+  const peerUid = state.peerUid;
+
+  if (state.isGroup) {
+    // Groups skip pairwise E2E encryption (it's derived per-peer ECDH, which
+    // doesn't generalize to N members), so no key derivation here.
+    updateEncryptionBanner();
+  } else {
+    // Derive the shared AES key for this channel, then (re)render so any
+    // already-loaded messages get decrypted once the key is ready.
+    deriveSharedKeyForPeer(peerUid).then(() => {
+      updateEncryptionBanner();
+      if (state.latestMessages.length) renderMessagesDiff(state.latestMessages);
+    });
+    updateEncryptionBanner();
+  }
+
+  // Mark as read the moment the chat is opened.
+  markChannelRead();
+
+  function refreshPeerStatusLine() {
+    const statusEl = document.getElementById("peerStatus");
+    const dot = document.getElementById("onlineDot");
+    if (state.isGroup) {
+      if (state.peerTyping) {
+        statusEl.innerHTML = '<span class="typing-dots"><span></span><span></span><span></span></span> ' + (state.typingNames || "someone") + ' typing';
+      } else {
+        statusEl.textContent = state.groupMemberUids.length + " members";
+      }
+      dot.style.display = "none";
+      return;
+    }
+    if (state.peerTyping) {
+      statusEl.innerHTML = '<span class="typing-dots"><span></span><span></span><span></span></span> typing';
+      statusEl.className = "chat-peer-status";
+      dot.style.display = isPresenceFresh(state.peerPresence) ? "" : "none";
+      return;
+    }
+    if (isPresenceFresh(state.peerPresence)) {
+      statusEl.textContent = "Online";
+      statusEl.className = "chat-peer-status";
+      dot.style.display = "";
+    } else {
+      statusEl.textContent = fmtLastSeen(state.peerPresence ? state.peerPresence.lastSeenAt : null);
+      statusEl.className = "chat-peer-status offline";
+      dot.style.display = "none";
+    }
+  }
+
+  const msgsRef = collection(db, "channels", state.channelId, "messages");
+  const q = query(msgsRef, orderBy("createdAt", "asc"), limit(500));
+
+  state.unsubMessages = onSnapshot(q, (snapshot) => {
+    state.latestMessages = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderMessagesDiff(state.latestMessages);
+    // The peer's new messages just appeared while we're looking at the chat — mark them read.
+    markChannelRead();
+  });
+
+  // Listen to the channel doc for the peer's typing state and read receipts.
+  // This used to trigger a full re-render of every bubble; now it only
+  // patches ticks and the typing row, which is what stopped the flicker.
+  state.unsubChannel = onSnapshot(channelRef, (snap) => {
+    const data = snap.data() || {};
+    const readAt = data.readAt || {};
+    const typingMap = data.typing || {};
+
+    if (state.isGroup) {
+      const now = Date.now();
+      const typingUids = Object.keys(typingMap).filter((uid) =>
+        uid !== state.user.uid && typingMap[uid] && (now - typingMap[uid].toMillis() < 5000)
+      );
+      state.peerTyping = typingUids.length > 0;
+      const nameMap = {};
+      state.groupMembers.forEach((m) => { nameMap[m.uid] = m.username; });
+      state.typingNames = typingUids.map((uid) => nameMap[uid] || "Someone").join(", ");
+      // For groups, a message counts as "read" once read by anyone besides me.
+      state.peerReadAt = Object.entries(readAt).filter(([uid]) => uid !== state.user.uid)
+        .map(([, ts]) => ts).sort((a, b) => (b ? b.toMillis() : 0) - (a ? a.toMillis() : 0))[0] || null;
+    } else {
+      state.peerReadAt = readAt[peerUid] || null;
+      const peerTypingTs = typingMap[peerUid];
+      state.peerTyping = !!(peerTypingTs && (Date.now() - peerTypingTs.toMillis() < 5000));
+    }
+
+    updateAllTicks();
+    refreshPeerStatusLine();
+    setTypingRowVisible(state.peerTyping);
+  });
+
+  // Listen to the peer's own user doc for real online / last-seen presence
+  // (a heartbeat the peer's tab writes — see startPresence/setPresence above —
+  // not just whether they're actively typing). Skipped for groups, which
+  // don't have a single peer to track.
+  if (!state.isGroup) {
+    state.unsubPresence = onSnapshot(doc(db, "users", peerUid), (snap) => {
+      state.peerPresence = snap.data() || null;
+      refreshPeerStatusLine();
+    }, (err) => {
+      console.error("presence read error (Firestore rules may need to allow reading other users' presence fields):", err);
+    });
+  }
+}
+
+function markChannelRead() {
+  if (!state.channelId || !state.user) return;
+  updateDoc(doc(db, "channels", state.channelId), {
+    ["readAt." + state.user.uid]: serverTimestamp()
+  }).catch((err) => console.error("markChannelRead error:", err));
+}
+
+window.sendMessage = async function() {
+  const input = document.getElementById("msgInput");
+  const text = input.value.trim();
+  if (!state.channelId) return;
+  const encryptionOn = !!state.sharedKey;
+
+  // Editing an existing message updates it in place instead of sending a new one.
+  if (state.editingMessageId) {
+    if (!text) return;
+    const editId = state.editingMessageId;
+    input.value = "";
+    autoResize(input);
+    state.editingMessageId = null;
+    hideComposeBanner();
+    try {
+      const update = { edited: true, editedAt: serverTimestamp() };
+      if (encryptionOn) {
+        const { ct, iv } = await encryptForChannel(text);
+        update.text = ct; update.iv = iv; update.enc = true;
+      } else {
+        update.text = text; update.enc = false; update.iv = null;
+      }
+      await updateDoc(doc(db, "channels", state.channelId, "messages", editId), update);
+    } catch (err) {
+      console.error("edit error:", err);
+      alert("Couldn't save that edit (" + (err.code || err.message) + "). If this keeps happening, your Firestore rules likely don't allow editing this field — see the included firestore.rules file.");
+    }
+    return;
+  }
+
+  if (!text) return;
+  input.value = "";
+  autoResize(input);
+  clearTypingFlag();
+
+  const payload = {
+    senderUid: state.user.uid,
+    senderName: state.username,
+    createdAt: serverTimestamp(),
+    enc: encryptionOn
+  };
+
+  if (encryptionOn) {
+    const { ct, iv } = await encryptForChannel(text);
+    payload.text = ct;
+    payload.iv = iv;
+  } else {
+    payload.text = text;
+  }
+
+  if (state.replyingTo) {
+    const replySnippet = state.replyingTo.text.slice(0, 120);
+    if (encryptionOn) {
+      const { ct, iv } = await encryptForChannel(replySnippet);
+      payload.replyTo = {
+        messageId: state.replyingTo.messageId,
+        text: ct, iv, enc: true,
+        senderName: state.replyingTo.senderName
+      };
+    } else {
+      payload.replyTo = {
+        messageId: state.replyingTo.messageId,
+        text: replySnippet,
+        senderName: state.replyingTo.senderName
+      };
+    }
+  }
+  state.replyingTo = null;
+  hideComposeBanner();
+
+  try {
+    await addDoc(collection(db, "channels", state.channelId, "messages"), payload);
+    await updateDoc(doc(db, "channels", state.channelId), {
+      lastMessageAt: serverTimestamp(),
+      lastMessageText: encryptionOn ? "🔒 Encrypted message" : text,
+      lastMessageSenderUid: state.user.uid,
+      lastMessageSenderName: state.username
+    });
+    const sendBtnEl = document.getElementById("sendBtn");
+    sendBtnEl.classList.remove("sent-pulse");
+    void sendBtnEl.offsetWidth;
+    sendBtnEl.classList.add("sent-pulse");
+  } catch(err) {
+    console.error("send error:", err);
+    alert("That message didn't send (" + (err.code || err.message) + "). Check your connection and Firestore rules.");
+  }
+};
+
+// ── Image / file sharing ───────────────────────────────────────────────────────
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+
+// Downscales large photos before upload — phone camera photos are often
+// 4000px/several MB, which is almost always the real reason an upload
+// "takes forever." This caps the longest edge at 1600px and re-encodes as
+// JPEG ~0.82 quality. Non-image files, and images that are already small,
+// pass through untouched.
+async function compressImageIfNeeded(file) {
+  if (!file.type.startsWith("image/") || file.type === "image/gif" || file.size < 600 * 1024) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxEdge = 1600;
+    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1) return file;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.82));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+  } catch (err) {
+    console.error("image compression skipped:", err);
+    return file;
+  }
+}
+
+window.handleFileChosen = async function(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = ""; // allow re-picking the same file later
+  if (!file || !state.channelId) return;
+
+  if (file.size > MAX_UPLOAD_BYTES) {
+    alert("That file is larger than 10 MB. Please choose a smaller one.");
+    return;
+  }
+
+  const input = document.getElementById("msgInput");
+  const caption = input.value.trim();
+  const progressEl = document.getElementById("uploadProgress");
+  const attachBtn = document.getElementById("attachBtn");
+  const sendBtn = document.getElementById("sendBtn");
+  const encryptionOn = !!state.sharedKey;
+
+  attachBtn.disabled = true;
+  sendBtn.disabled = true;
+  progressEl.style.display = "block";
+  progressEl.textContent = "Preparing " + file.name + "\u2026";
+
+  try {
+    const workingFile = await compressImageIfNeeded(file);
+    const isImage = workingFile.type.startsWith("image/");
+
+    let uploadBlob = workingFile;
+    let fileIv = null;
+    if (encryptionOn) {
+      progressEl.textContent = "Encrypting " + file.name + "\u2026";
+      const rawBytes = await workingFile.arrayBuffer();
+      const { ct, iv } = await encryptBytesForChannel(rawBytes);
+      uploadBlob = new Blob([ct]);
+      fileIv = iv;
+    }
+
+    const path = "chat-uploads/" + state.channelId + "/" + Date.now() + "_" + workingFile.name;
+    const fileRef = storageRef(storage, path);
+    const uploadTask = uploadBytesResumable(fileRef, uploadBlob);
+
+    const url = await new Promise((resolve, reject) => {
+      uploadTask.on("state_changed", (snap) => {
+        const pct = snap.totalBytes ? Math.round((snap.bytesTransferred / snap.totalBytes) * 100) : 0;
+        progressEl.textContent = "Uploading " + workingFile.name + "\u2026 " + pct + "%";
+      }, reject, async () => {
+        try { resolve(await getDownloadURL(uploadTask.snapshot.ref)); } catch (e) { reject(e); }
+      });
+    });
+
+    const payload = {
+      senderUid: state.user.uid,
+      senderName: state.username,
+      createdAt: serverTimestamp(),
+      type: isImage ? "image" : "file",
+      fileUrl: url,
+      fileName: workingFile.name,
+      fileType: workingFile.type || "",
+      fileSize: workingFile.size,
+      fileEnc: encryptionOn,
+      fileIv: fileIv,
+      enc: encryptionOn
+    };
+
+    if (caption) {
+      if (encryptionOn) {
+        const { ct, iv } = await encryptForChannel(caption);
+        payload.text = ct; payload.iv = iv;
+      } else {
+        payload.text = caption;
+      }
+    } else {
+      payload.text = "";
+    }
+
+    if (state.replyingTo) {
+      const replySnippet = state.replyingTo.text.slice(0, 120);
+      if (encryptionOn) {
+        const { ct, iv } = await encryptForChannel(replySnippet);
+        payload.replyTo = { messageId: state.replyingTo.messageId, text: ct, iv, enc: true, senderName: state.replyingTo.senderName };
+      } else {
+        payload.replyTo = { messageId: state.replyingTo.messageId, text: replySnippet, senderName: state.replyingTo.senderName };
+      }
+    }
+    state.replyingTo = null;
+    hideComposeBanner();
+
+    await addDoc(collection(db, "channels", state.channelId, "messages"), payload);
+    await updateDoc(doc(db, "channels", state.channelId), {
+      lastMessageAt: serverTimestamp(),
+      lastMessageText: encryptionOn ? "🔒 Encrypted file" : (isImage ? "\uD83D\uDCF7 Photo" : ("\uD83D\uDCCE " + workingFile.name)),
+      lastMessageSenderUid: state.user.uid,
+      lastMessageSenderName: state.username
+    });
+    input.value = "";
+    autoResize(input);
+  } catch (err) {
+    console.error("upload error:", err);
+    const reason = err.code === "storage/unauthorized"
+      ? "Firebase Storage rules are blocking this upload — see storage.rules."
+      : (err.code || err.message || "unknown error");
+    alert("Couldn't send that file (" + reason + "). Please try again.");
+  } finally {
+    attachBtn.disabled = false;
+    sendBtn.disabled = false;
+    progressEl.style.display = "none";
+  }
+};
+
+// ── Typing indicator ─────────────────────────────────────────────────────────
+// Writes a per-user timestamp on the channel doc while the person is actively
+// typing, and clears it after a short pause or once the message is sent.
+function setTypingFlag() {
+  if (!state.channelId || !state.user) return;
+  updateDoc(doc(db, "channels", state.channelId), {
+    ["typing." + state.user.uid]: serverTimestamp()
+  }).catch(() => {});
+}
+
+function clearTypingFlag() {
+  if (state.typingTimeout) { clearTimeout(state.typingTimeout); state.typingTimeout = null; }
+  if (!state.channelId || !state.user || !state.isTypingFlagSet) return;
+  state.isTypingFlagSet = false;
+  updateDoc(doc(db, "channels", state.channelId), {
+    ["typing." + state.user.uid]: null
+  }).catch(() => {});
+}
+
+function notifyTyping() {
+  if (!state.channelId) return;
+  if (!state.isTypingFlagSet) {
+    state.isTypingFlagSet = true;
+    setTypingFlag();
+  }
+  if (state.typingTimeout) clearTimeout(state.typingTimeout);
+  state.typingTimeout = setTimeout(() => clearTypingFlag(), 2500);
+}
+
+function cleanupChatListeners() {
+  clearTypingFlag();
+  hideMsgMenu();
+  if (state.unsubMessages) { state.unsubMessages(); state.unsubMessages = null; }
+  if (state.unsubChannel) { state.unsubChannel(); state.unsubChannel = null; }
+  if (state.unsubPresence) { state.unsubPresence(); state.unsubPresence = null; }
+}
+
+window.backToContacts = function() {
+  cleanupChatListeners();
+  state.channelId = null;
+  state.peerName = null;
+  state.peerUid = null;
+  state.isGroup = false;
+  state.groupMembers = [];
+  state.groupMemberUids = [];
+  state.editingMessageId = null;
+  state.replyingTo = null;
+  hideComposeBanner();
+  setupLobby();
+  showScreen("lobby");
+};
+
+// ── Textarea auto-resize ─────────────────────────────────────────────────────
+const msgInput = document.getElementById("msgInput");
+
+function autoResize(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 120) + "px";
+}
+
+msgInput.addEventListener("input", () => {
+  autoResize(msgInput);
+  if (msgInput.value.trim()) notifyTyping();
+  else clearTypingFlag();
+});
+msgInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    window.sendMessage();
+  }
+});
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+// onAuthStateChanged handles initial routing; hide loading when it fires once.
+setTimeout(() => {
+  const loading = document.getElementById("loading");
+  if (loading.classList.contains("active")) showScreen("auth");
+}, 1800);
+</script>
+</body>
+</html>
